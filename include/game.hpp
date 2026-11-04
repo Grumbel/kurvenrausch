@@ -308,7 +308,7 @@ private:
     bool capture_pad_ = false;
     Action capture_action_ = Action::Accelerate;
     int capture_slot_ = 0;
-    Uint32 capture_started_ = 0; // SDL ticks
+    Uint64 capture_started_ = 0; // SDL ticks
     bool rumble_ = true;
     bool demo_text_ = true;      // the attract mode's title and prompt
     int demo_idle_ = 2;          // see demo_idle_seconds()

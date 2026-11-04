@@ -5,7 +5,7 @@
 
 #include "vehicles.hpp"
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -157,7 +157,7 @@ Choices parse_choices(std::string_view text) {
             if (!(fields >> second)) second = 0;
             const bool is_key = key[0] == 'k';
             const auto valid = [&](int v) {
-                return is_key ? v >= 0 && v < SDL_NUM_SCANCODES : v == pad_none || pad_is_button(v) || pad_is_axis(v);
+                return is_key ? v >= 0 && v < SDL_SCANCODE_COUNT : v == pad_none || pad_is_button(v) || pad_is_axis(v);
             };
             if (!valid(value) || !valid(second)) continue;
             for (int a = 0; a < action_count; ++a) {

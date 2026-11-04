@@ -7,7 +7,7 @@
 #include "menu.hpp"
 #include "touch.hpp"
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #include <array>
 #include <map>
 #include <vector>
@@ -122,12 +122,12 @@ public:
 private:
     // What a bound key or pad input pressed (not held) does.
     void fire(InputState& state, Action a, bool keyboard) const;
-    PadState read(SDL_GameController* pad) const;
+    PadState read(SDL_Gamepad* pad) const;
 
-    void open_controller(int device_index);
+    void open_controller(SDL_JoystickID instance);
     void close_controller(SDL_JoystickID instance);
 
-    std::vector<SDL_GameController*> pads_;
+    std::vector<SDL_Gamepad*> pads_;
     std::map<SDL_FingerID, Finger> fingers_; // down now, window coordinates 0 .. 1
 
     Bindings bindings_ = default_bindings();
@@ -138,7 +138,7 @@ private:
     std::array<bool, pad_inputs> axis_down_{};
     // A D-pad direction or the left stick held in the menu repeats.
     int repeat_dir_ = 0;
-    Uint32 repeat_at_ = 0;
+    Uint64 repeat_at_ = 0;
 };
 
 } // namespace racer

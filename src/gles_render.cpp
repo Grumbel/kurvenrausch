@@ -10,7 +10,7 @@
 
 #include "daylight.hpp"
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cmath>
@@ -132,7 +132,7 @@ struct GlApi {
 
 template <typename T>
 T load(const char* name) {
-    return reinterpret_cast<T>(SDL_GL_GetProcAddress(name));
+    return reinterpret_cast<T>(reinterpret_cast<void*>(SDL_GL_GetProcAddress(name)));
 }
 
 bool load_gl() {

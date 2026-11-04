@@ -7,7 +7,7 @@ this repository.
 
 **Kurvenrausch** (binary: `kurvenrausch`) is a classic pseudo-3D bitmap racer
 in the spirit of *OutRun* and *Lotus Esprit Turbo Challenge*, written in C++17
-with SDL2. All drawing is done in software into a low-resolution framebuffer
+with SDL3. All drawing is done in software into a low-resolution framebuffer
 that is scaled up with nearest-neighbour filtering for chunky pixels.
 
 - Build: `nix develop` then `kurvenrausch-run` (configure/build/run), or

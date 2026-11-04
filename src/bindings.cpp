@@ -3,7 +3,7 @@
 
 #include "bindings.hpp"
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 
 #include <cctype>
 
@@ -54,7 +54,7 @@ const char* action_name(Action a) { return actions[index(a)].name; }
 const char* action_id(Action a) { return actions[index(a)].id; }
 
 std::string key_label(int scancode) {
-    if (scancode <= 0 || scancode >= SDL_NUM_SCANCODES) return "-";
+    if (scancode <= 0 || scancode >= SDL_SCANCODE_COUNT) return "-";
     std::string name = upper(SDL_GetScancodeName(static_cast<SDL_Scancode>(scancode)));
     if (name.empty()) return "KEY " + std::to_string(scancode);
     replace_prefix(name, "KEYPAD ", "KP ");
@@ -76,12 +76,12 @@ std::string pad_label(int p) {
     if (pad_is_axis(p)) {
         const bool pos = pad_positive(p);
         switch (pad_axis_of(p)) {
-            case SDL_CONTROLLER_AXIS_LEFTX: return pos ? "L STICK RIGHT" : "L STICK LEFT";
-            case SDL_CONTROLLER_AXIS_LEFTY: return pos ? "L STICK DOWN" : "L STICK UP";
-            case SDL_CONTROLLER_AXIS_RIGHTX: return pos ? "R STICK RIGHT" : "R STICK LEFT";
-            case SDL_CONTROLLER_AXIS_RIGHTY: return pos ? "R STICK DOWN" : "R STICK UP";
-            case SDL_CONTROLLER_AXIS_TRIGGERLEFT: return "LT";
-            case SDL_CONTROLLER_AXIS_TRIGGERRIGHT: return "RT";
+            case SDL_GAMEPAD_AXIS_LEFTX: return pos ? "L STICK RIGHT" : "L STICK LEFT";
+            case SDL_GAMEPAD_AXIS_LEFTY: return pos ? "L STICK DOWN" : "L STICK UP";
+            case SDL_GAMEPAD_AXIS_RIGHTX: return pos ? "R STICK RIGHT" : "R STICK LEFT";
+            case SDL_GAMEPAD_AXIS_RIGHTY: return pos ? "R STICK DOWN" : "R STICK UP";
+            case SDL_GAMEPAD_AXIS_LEFT_TRIGGER: return "LT";
+            case SDL_GAMEPAD_AXIS_RIGHT_TRIGGER: return "RT";
             default: break;
         }
     }
@@ -125,21 +125,21 @@ Bindings default_bindings() {
     key(Action::Mute, SDL_SCANCODE_M);
 
     const auto pad = [&](Action a, int p0, int p1 = pad_none) { b.pad[index(a)] = {p0, p1}; };
-    pad(Action::Accelerate, pad_axis(SDL_CONTROLLER_AXIS_TRIGGERRIGHT, true), pad_button(SDL_CONTROLLER_BUTTON_A));
-    pad(Action::Brake, pad_axis(SDL_CONTROLLER_AXIS_TRIGGERLEFT, true), pad_button(SDL_CONTROLLER_BUTTON_B));
-    pad(Action::SteerLeft, pad_axis(SDL_CONTROLLER_AXIS_LEFTX, false), pad_button(SDL_CONTROLLER_BUTTON_DPAD_LEFT));
-    pad(Action::SteerRight, pad_axis(SDL_CONTROLLER_AXIS_LEFTX, true), pad_button(SDL_CONTROLLER_BUTTON_DPAD_RIGHT));
-    pad(Action::Nitro, pad_button(SDL_CONTROLLER_BUTTON_Y), pad_button(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER));
-    pad(Action::Handbrake, pad_button(SDL_CONTROLLER_BUTTON_LEFTSHOULDER));
-    pad(Action::Horn, pad_button(SDL_CONTROLLER_BUTTON_X));
-    pad(Action::Headlights, pad_button(SDL_CONTROLLER_BUTTON_DPAD_UP));
-    pad(Action::IndicatorLeft, pad_axis(SDL_CONTROLLER_AXIS_RIGHTX, false));
-    pad(Action::IndicatorRight, pad_axis(SDL_CONTROLLER_AXIS_RIGHTX, true));
-    pad(Action::Hazards, pad_button(SDL_CONTROLLER_BUTTON_DPAD_DOWN));
-    pad(Action::Camera, pad_button(SDL_CONTROLLER_BUTTON_BACK));
-    pad(Action::Map, pad_button(SDL_CONTROLLER_BUTTON_RIGHTSTICK));
-    pad(Action::RadioNext, pad_axis(SDL_CONTROLLER_AXIS_RIGHTY, false));
-    pad(Action::RadioPrevious, pad_axis(SDL_CONTROLLER_AXIS_RIGHTY, true));
+    pad(Action::Accelerate, pad_axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, true), pad_button(SDL_GAMEPAD_BUTTON_SOUTH));
+    pad(Action::Brake, pad_axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, true), pad_button(SDL_GAMEPAD_BUTTON_EAST));
+    pad(Action::SteerLeft, pad_axis(SDL_GAMEPAD_AXIS_LEFTX, false), pad_button(SDL_GAMEPAD_BUTTON_DPAD_LEFT));
+    pad(Action::SteerRight, pad_axis(SDL_GAMEPAD_AXIS_LEFTX, true), pad_button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT));
+    pad(Action::Nitro, pad_button(SDL_GAMEPAD_BUTTON_NORTH), pad_button(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER));
+    pad(Action::Handbrake, pad_button(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER));
+    pad(Action::Horn, pad_button(SDL_GAMEPAD_BUTTON_WEST));
+    pad(Action::Headlights, pad_button(SDL_GAMEPAD_BUTTON_DPAD_UP));
+    pad(Action::IndicatorLeft, pad_axis(SDL_GAMEPAD_AXIS_RIGHTX, false));
+    pad(Action::IndicatorRight, pad_axis(SDL_GAMEPAD_AXIS_RIGHTX, true));
+    pad(Action::Hazards, pad_button(SDL_GAMEPAD_BUTTON_DPAD_DOWN));
+    pad(Action::Camera, pad_button(SDL_GAMEPAD_BUTTON_BACK));
+    pad(Action::Map, pad_button(SDL_GAMEPAD_BUTTON_RIGHT_STICK));
+    pad(Action::RadioNext, pad_axis(SDL_GAMEPAD_AXIS_RIGHTY, false));
+    pad(Action::RadioPrevious, pad_axis(SDL_GAMEPAD_AXIS_RIGHTY, true));
     // Pause: Start, always (not bindable, see Action).
     return b;
 }

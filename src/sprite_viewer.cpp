@@ -10,7 +10,7 @@
 #include "sprites.hpp"
 #include "vehicles.hpp"
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <string>
@@ -143,7 +143,7 @@ bool run_sprite_viewer_session(Display& display, Input& input, const SpriteSheet
 }
 
 bool run_sprite_viewer(bool fullscreen) {
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER | SDL_INIT_EVENTS | SDL_INIT_TIMER) != 0) return false;
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD | SDL_INIT_EVENTS)) return false;
     Display display;
     if (!display.init("Kurvenrausch sprites", "io.github.grumbel.kurvenrausch", 320, 240, 3, fullscreen)) {
         SDL_Quit();

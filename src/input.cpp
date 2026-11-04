@@ -17,20 +17,20 @@ constexpr float trigger_deadzone = 0.05f;
 constexpr float axis_press = 0.6f;
 constexpr float axis_release = 0.3f;
 // Menu directions held on a pad repeat after a moment.
-constexpr Uint32 repeat_delay_ms = 350;
-constexpr Uint32 repeat_every_ms = 90;
+constexpr Uint64 repeat_delay_ms = 350;
+constexpr Uint64 repeat_every_ms = 90;
 
 bool is_trigger(int axis) {
-    return axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT || axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT;
+    return axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
 }
 
 // The same stick's other axis: a diagonal push counts only the stronger way.
 int other_axis(int axis) {
     switch (axis) {
-        case SDL_CONTROLLER_AXIS_LEFTX: return SDL_CONTROLLER_AXIS_LEFTY;
-        case SDL_CONTROLLER_AXIS_LEFTY: return SDL_CONTROLLER_AXIS_LEFTX;
-        case SDL_CONTROLLER_AXIS_RIGHTX: return SDL_CONTROLLER_AXIS_RIGHTY;
-        case SDL_CONTROLLER_AXIS_RIGHTY: return SDL_CONTROLLER_AXIS_RIGHTX;
+        case SDL_GAMEPAD_AXIS_LEFTX: return SDL_GAMEPAD_AXIS_LEFTY;
+        case SDL_GAMEPAD_AXIS_LEFTY: return SDL_GAMEPAD_AXIS_LEFTX;
+        case SDL_GAMEPAD_AXIS_RIGHTX: return SDL_GAMEPAD_AXIS_RIGHTY;
+        case SDL_GAMEPAD_AXIS_RIGHTY: return SDL_GAMEPAD_AXIS_RIGHTX;
         default: return -1;
     }
 }
@@ -77,54 +77,53 @@ void merge_pad(InputState& in, const PadState& pad, const Bindings& bindings) {
 }
 
 Input::~Input() {
-    for (SDL_GameController* pad : pads_) SDL_GameControllerClose(pad);
-    if (SDL_WasInit(SDL_INIT_GAMECONTROLLER)) SDL_QuitSubSystem(SDL_INIT_GAMECONTROLLER);
+    for (SDL_Gamepad* pad : pads_) SDL_CloseGamepad(pad);
+    if (SDL_WasInit(SDL_INIT_GAMEPAD)) SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
 }
 
 bool Input::init() {
     // The game should stay drivable when the window loses focus for a moment.
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
-    if (SDL_InitSubSystem(SDL_INIT_GAMECONTROLLER) != 0) {
+    if (!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) {
         std::cerr << "Game controller support unavailable: " << SDL_GetError() << "\n";
         return false;
     }
     return true;
 }
 
-void Input::open_controller(int device_index) {
-    if (!SDL_IsGameController(device_index)) return;
-    const SDL_JoystickID instance = SDL_JoystickGetDeviceInstanceID(device_index);
-    if (SDL_GameControllerFromInstanceID(instance)) return; // already open
+void Input::open_controller(SDL_JoystickID instance) {
+    if (!SDL_IsGamepad(instance)) return;
+    if (SDL_GetGamepadFromID(instance)) return; // already open
 
-    SDL_GameController* pad = SDL_GameControllerOpen(device_index);
+    SDL_Gamepad* pad = SDL_OpenGamepad(instance);
     if (!pad) {
         std::cerr << "Opening controller failed: " << SDL_GetError() << "\n";
         return;
     }
     pads_.push_back(pad);
-    const char* name = SDL_GameControllerName(pad);
+    const char* name = SDL_GetGamepadName(pad);
     std::cout << "Controller connected: " << (name ? name : "unknown") << "\n";
 }
 
 void Input::close_controller(SDL_JoystickID instance) {
     for (auto it = pads_.begin(); it != pads_.end(); ++it) {
-        if (SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(*it)) != instance) continue;
+        if (SDL_GetJoystickID(SDL_GetGamepadJoystick(*it)) != instance) continue;
         std::cout << "Controller disconnected\n";
-        SDL_GameControllerClose(*it);
+        SDL_CloseGamepad(*it);
         pads_.erase(it);
         return;
     }
 }
 
-PadState Input::read(SDL_GameController* pad) const {
+PadState Input::read(SDL_Gamepad* pad) const {
     PadState p;
-    for (int a = 0; a < SDL_CONTROLLER_AXIS_MAX && a < static_cast<int>(p.axes.size()); ++a) {
-        const float v = static_cast<float>(SDL_GameControllerGetAxis(pad, static_cast<SDL_GameControllerAxis>(a)));
+    for (int a = 0; a < SDL_GAMEPAD_AXIS_COUNT && a < static_cast<int>(p.axes.size()); ++a) {
+        const float v = static_cast<float>(SDL_GetGamepadAxis(pad, static_cast<SDL_GamepadAxis>(a)));
         p.axes[static_cast<size_t>(a)] = std::clamp(v / 32767.f, -1.f, 1.f);
     }
-    for (int b = 0; b < SDL_CONTROLLER_BUTTON_MAX && b < static_cast<int>(p.buttons.size()); ++b)
+    for (int b = 0; b < SDL_GAMEPAD_BUTTON_COUNT && b < static_cast<int>(p.buttons.size()); ++b)
         p.buttons[static_cast<size_t>(b)] =
-            SDL_GameControllerGetButton(pad, static_cast<SDL_GameControllerButton>(b)) != 0;
+            SDL_GetGamepadButton(pad, static_cast<SDL_GamepadButton>(b));
     return p;
 }
 
@@ -171,22 +170,22 @@ void Input::poll(InputState& state) {
     state.captured_pad = 0;
     state.any_input = false;
 
-    const auto window_xy = [](Uint32 window_id, int x, int y, float& nx, float& ny) {
+    const auto window_xy = [](SDL_WindowID window_id, float x, float y, float& nx, float& ny) {
         int w = 0, h = 0;
         if (SDL_Window* win = SDL_GetWindowFromID(window_id)) SDL_GetWindowSize(win, &w, &h);
-        nx = w > 0 ? static_cast<float>(x) / static_cast<float>(w) : 0.f;
-        ny = h > 0 ? static_cast<float>(y) / static_cast<float>(h) : 0.f;
+        nx = w > 0 ? x / static_cast<float>(w) : 0.f;
+        ny = h > 0 ? y / static_cast<float>(h) : 0.f;
     };
 
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
         switch (e.type) {
-            case SDL_QUIT:
+            case SDL_EVENT_QUIT:
                 state.quit = true;
                 break;
-            case SDL_KEYDOWN: {
-                const SDL_Scancode sc = e.key.keysym.scancode;
-                const SDL_Keycode sym = e.key.keysym.sym;
+            case SDL_EVENT_KEY_DOWN: {
+                const SDL_Scancode sc = e.key.scancode;
+                const SDL_Keycode sym = e.key.key;
                 if (e.key.repeat) {
                     // Held, the menu's selection keeps moving; nothing else repeats.
                     if (capture_) break;
@@ -224,7 +223,7 @@ void Input::poll(InputState& state) {
                     case SDLK_F8: state.toggle_renderer = true; break;
                     case SDLK_RETURN:
                     case SDLK_KP_ENTER:
-                        if (e.key.keysym.mod & KMOD_ALT) {
+                        if (e.key.mod & SDL_KMOD_ALT) {
                             state.toggle_fullscreen = true;
                             continue; // not also what Enter is bound to
                         }
@@ -236,24 +235,24 @@ void Input::poll(InputState& state) {
                     if (bindings_.has_key(static_cast<Action>(a), sc)) fire(state, static_cast<Action>(a), true);
                 break;
             }
-            case SDL_FINGERDOWN:
+            case SDL_EVENT_FINGER_DOWN:
                 state.any_input = true;
-                fingers_[e.tfinger.fingerId] = Finger{static_cast<int64_t>(e.tfinger.fingerId), e.tfinger.x, e.tfinger.y};
-                state.taps.push_back(fingers_[e.tfinger.fingerId]);
+                fingers_[e.tfinger.fingerID] = Finger{static_cast<int64_t>(e.tfinger.fingerID), e.tfinger.x, e.tfinger.y};
+                state.taps.push_back(fingers_[e.tfinger.fingerID]);
                 break;
-            case SDL_FINGERMOTION:
-                fingers_[e.tfinger.fingerId] = Finger{static_cast<int64_t>(e.tfinger.fingerId), e.tfinger.x, e.tfinger.y};
+            case SDL_EVENT_FINGER_MOTION:
+                fingers_[e.tfinger.fingerID] = Finger{static_cast<int64_t>(e.tfinger.fingerID), e.tfinger.x, e.tfinger.y};
                 break;
-            case SDL_FINGERUP:
-                fingers_.erase(e.tfinger.fingerId);
+            case SDL_EVENT_FINGER_UP:
+                fingers_.erase(e.tfinger.fingerID);
                 break;
             // The mouse; what SDL makes up from touches comes as fingers already.
-            case SDL_MOUSEMOTION:
+            case SDL_EVENT_MOUSE_MOTION:
                 if (e.motion.which == SDL_TOUCH_MOUSEID) break;
                 state.pointer_moved = true;
                 window_xy(e.motion.windowID, e.motion.x, e.motion.y, state.pointer_x, state.pointer_y);
                 break;
-            case SDL_MOUSEBUTTONDOWN:
+            case SDL_EVENT_MOUSE_BUTTON_DOWN:
                 if (e.button.which == SDL_TOUCH_MOUSEID) break;
                 state.any_input = true;
                 if (capture_ || e.button.button == SDL_BUTTON_RIGHT) {
@@ -264,41 +263,41 @@ void Input::poll(InputState& state) {
                     state.clicks.push_back(click);
                 }
                 break;
-            case SDL_MOUSEWHEEL: {
+            case SDL_EVENT_MOUSE_WHEEL: {
                 if (e.wheel.which == SDL_TOUCH_MOUSEID) break;
-                const int y = e.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -e.wheel.y : e.wheel.y;
+                const int y = e.wheel.direction == SDL_MOUSEWHEEL_FLIPPED ? -e.wheel.integer_y : e.wheel.integer_y;
                 state.menu.scroll -= y; // wheel up: up the list
                 break;
             }
-            case SDL_CONTROLLERDEVICEADDED:
-                open_controller(e.cdevice.which);
+            case SDL_EVENT_GAMEPAD_ADDED:
+                open_controller(e.gdevice.which);
                 break;
-            case SDL_CONTROLLERDEVICEREMOVED:
-                close_controller(e.cdevice.which);
+            case SDL_EVENT_GAMEPAD_REMOVED:
+                close_controller(e.gdevice.which);
                 break;
-            case SDL_CONTROLLERBUTTONDOWN: {
+            case SDL_EVENT_GAMEPAD_BUTTON_DOWN: {
                 state.any_input = true;
-                const int button = e.cbutton.button;
+                const int button = e.gbutton.button;
                 if (capture_) {
-                    if (button == SDL_CONTROLLER_BUTTON_START) state.menu.back = true;
+                    if (button == SDL_GAMEPAD_BUTTON_START) state.menu.back = true;
                     else state.captured_pad = pad_button(button);
                     break;
                 }
                 // Fixed: Start pauses; the menu's buttons.
                 switch (button) {
-                    case SDL_CONTROLLER_BUTTON_START: state.pause = true; break;
-                    case SDL_CONTROLLER_BUTTON_DPAD_UP: state.menu.up = true; break;
-                    case SDL_CONTROLLER_BUTTON_DPAD_DOWN: state.menu.down = true; break;
-                    case SDL_CONTROLLER_BUTTON_DPAD_LEFT: state.menu.left = true; break;
-                    case SDL_CONTROLLER_BUTTON_DPAD_RIGHT: state.menu.right = true; break;
-                    case SDL_CONTROLLER_BUTTON_A: state.menu.confirm = true; break;
-                    case SDL_CONTROLLER_BUTTON_B: state.menu.back = true; break;
-                    case SDL_CONTROLLER_BUTTON_X: state.menu.clear = true; break;
-                    case SDL_CONTROLLER_BUTTON_LEFTSHOULDER: state.menu.page_up = true; break;
-                    case SDL_CONTROLLER_BUTTON_RIGHTSHOULDER: state.menu.page_down = true; break;
+                    case SDL_GAMEPAD_BUTTON_START: state.pause = true; break;
+                    case SDL_GAMEPAD_BUTTON_DPAD_UP: state.menu.up = true; break;
+                    case SDL_GAMEPAD_BUTTON_DPAD_DOWN: state.menu.down = true; break;
+                    case SDL_GAMEPAD_BUTTON_DPAD_LEFT: state.menu.left = true; break;
+                    case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: state.menu.right = true; break;
+                    case SDL_GAMEPAD_BUTTON_SOUTH: state.menu.confirm = true; break;
+                    case SDL_GAMEPAD_BUTTON_EAST: state.menu.back = true; break;
+                    case SDL_GAMEPAD_BUTTON_WEST: state.menu.clear = true; break;
+                    case SDL_GAMEPAD_BUTTON_LEFT_SHOULDER: state.menu.page_up = true; break;
+                    case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: state.menu.page_down = true; break;
                     default: break;
                 }
-                if (button == SDL_CONTROLLER_BUTTON_START) break;
+                if (button == SDL_GAMEPAD_BUTTON_START) break;
                 for (int a = 0; a < action_count; ++a)
                     if (bindings_.has_pad(static_cast<Action>(a), pad_button(button)))
                         fire(state, static_cast<Action>(a), false);
@@ -310,10 +309,10 @@ void Input::poll(InputState& state) {
     }
 
     // The keyboard, held.
-    const Uint8* keys = SDL_GetKeyboardState(nullptr);
+    const bool* keys = SDL_GetKeyboardState(nullptr);
     const auto held = [&](Action a) {
         for (int k : bindings_.keys[static_cast<size_t>(a)])
-            if (k > 0 && k < SDL_NUM_SCANCODES && keys[k]) return true;
+            if (k > 0 && k < SDL_SCANCODE_COUNT && keys[k]) return true;
         return false;
     };
     state.throttle = held(Action::Accelerate) ? 1.f : 0.f;
@@ -326,7 +325,7 @@ void Input::poll(InputState& state) {
     for (const auto& [id, finger] : fingers_) state.fingers.push_back(finger);
 
     std::vector<PadState> pads;
-    for (SDL_GameController* pad : pads_) pads.push_back(read(pad));
+    for (SDL_Gamepad* pad : pads_) pads.push_back(read(pad));
     for (const PadState& p : pads) merge_pad(state, p, bindings_);
 
     // The axes pushed each way: the strongest push of any pad, each axis.
@@ -346,14 +345,14 @@ void Input::poll(InputState& state) {
             const bool stronger = other < 0 || std::abs(axes[static_cast<size_t>(a)]) >= std::abs(axes[static_cast<size_t>(other)]);
             bool& down = axis_down_[static_cast<size_t>(p)];
             const bool pressed = v > axis_press && stronger;
-            if (pressed && a == SDL_CONTROLLER_AXIS_LEFTX) stick_dir = positive ? 4 : 3;
-            if (pressed && a == SDL_CONTROLLER_AXIS_LEFTY) stick_dir = positive ? 2 : 1;
+            if (pressed && a == SDL_GAMEPAD_AXIS_LEFTX) stick_dir = positive ? 4 : 3;
+            if (pressed && a == SDL_GAMEPAD_AXIS_LEFTY) stick_dir = positive ? 2 : 1;
             if (pressed && !down) {
                 state.any_input = true;
                 if (capture_) {
                     if (state.captured_pad == pad_none) state.captured_pad = p;
                 } else {
-                    if (a == SDL_CONTROLLER_AXIS_LEFTX || a == SDL_CONTROLLER_AXIS_LEFTY) set_dir(state.menu, stick_dir);
+                    if (a == SDL_GAMEPAD_AXIS_LEFTX || a == SDL_GAMEPAD_AXIS_LEFTY) set_dir(state.menu, stick_dir);
                     for (int act = 0; act < action_count; ++act)
                         if (bindings_.has_pad(static_cast<Action>(act), p)) fire(state, static_cast<Action>(act), false);
                 }
@@ -366,23 +365,23 @@ void Input::poll(InputState& state) {
     // A D-pad direction or the left stick held repeats in the menu.
     int held_dir = stick_dir;
     for (const PadState& p : pads) {
-        if (p.buttons[SDL_CONTROLLER_BUTTON_DPAD_UP]) held_dir = 1;
-        if (p.buttons[SDL_CONTROLLER_BUTTON_DPAD_DOWN]) held_dir = 2;
-        if (p.buttons[SDL_CONTROLLER_BUTTON_DPAD_LEFT]) held_dir = 3;
-        if (p.buttons[SDL_CONTROLLER_BUTTON_DPAD_RIGHT]) held_dir = 4;
+        if (p.buttons[SDL_GAMEPAD_BUTTON_DPAD_UP]) held_dir = 1;
+        if (p.buttons[SDL_GAMEPAD_BUTTON_DPAD_DOWN]) held_dir = 2;
+        if (p.buttons[SDL_GAMEPAD_BUTTON_DPAD_LEFT]) held_dir = 3;
+        if (p.buttons[SDL_GAMEPAD_BUTTON_DPAD_RIGHT]) held_dir = 4;
     }
-    const Uint32 now = SDL_GetTicks();
+    const Uint64 now = SDL_GetTicks();
     if (held_dir != repeat_dir_) {
         repeat_dir_ = held_dir;
         repeat_at_ = now + repeat_delay_ms;
-    } else if (held_dir != 0 && !capture_ && static_cast<Sint32>(now - repeat_at_) >= 0) {
+    } else if (held_dir != 0 && !capture_ && static_cast<Sint64>(now - repeat_at_) >= 0) {
         set_dir(state.menu, held_dir);
         repeat_at_ = now + repeat_every_ms;
     }
 
     // Sticks and triggers pushed well over count too, as do fingers held on
     // the screen.
-    const float right_x = axes[SDL_CONTROLLER_AXIS_RIGHTX], right_y = axes[SDL_CONTROLLER_AXIS_RIGHTY];
+    const float right_x = axes[SDL_GAMEPAD_AXIS_RIGHTX], right_y = axes[SDL_GAMEPAD_AXIS_RIGHTY];
     if (std::abs(state.steer) > 0.5f || state.throttle > 0.5f || state.brake > 0.5f || std::abs(right_x) > 0.6f ||
         std::abs(right_y) > 0.6f || !state.fingers.empty()) {
         state.any_input = true;
@@ -401,16 +400,12 @@ void Input::poll(InputState& state) {
 
 void Input::rumble(float strong, float weak, int milliseconds) {
     if (!rumble_on_) return;
-#if SDL_VERSION_ATLEAST(2, 0, 9)
     const auto to16 = [](float v) {
         return static_cast<Uint16>(std::clamp(v, 0.f, 1.f) * 65535.f);
     };
-    for (SDL_GameController* pad : pads_) {
-        SDL_GameControllerRumble(pad, to16(strong), to16(weak), static_cast<Uint32>(milliseconds));
+    for (SDL_Gamepad* pad : pads_) {
+        SDL_RumbleGamepad(pad, to16(strong), to16(weak), static_cast<Uint32>(milliseconds));
     }
-#else
-    (void)strong; (void)weak; (void)milliseconds;
-#endif
 }
 
 } // namespace racer

@@ -4,7 +4,7 @@ Classic pseudo-3D bitmap racer in the spirit of *OutRun*, *Lotus Esprit Turbo
 Challenge* and *Pole Position*: a lap through Europe and the USA with weather,
 cliff roads, traffic, and a synthesised engine.
 
-Written in **C++17** with **SDL2**. The picture is a low-resolution
+Written in **C++17** with **SDL3**. The picture is a low-resolution
 framebuffer (320x240, or 640x480 in HD) scaled up with nearest-neighbour
 filtering for chunky pixels, drawn by either of two renderers that look the
 same: a classic software renderer, scanline by scanline, or an OpenGL ES 2
@@ -220,7 +220,7 @@ kurvenrausch-run-gdb --help     # same under gdb (auto-run; quit on exit 0)
 nix build
 ./result/bin/kurvenrausch
 
-# Plain CMake + system SDL2
+# Plain CMake + system SDL3
 cmake -B build && cmake --build build
 ./build/kurvenrausch
 ```

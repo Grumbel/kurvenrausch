@@ -38,7 +38,7 @@ constexpr bool web = false;
 #endif
 
 // Seconds a rebinding waits for a key before it gives up.
-constexpr Uint32 capture_timeout_ms = 8000;
+constexpr Uint64 capture_timeout_ms = 8000;
 
 // The items' ids, unique over all pages.
 enum Id : int {

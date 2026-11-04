@@ -19,7 +19,7 @@
 // undeclared). Types and enumerants used by the present path are defined below;
 // the platform GL header is only needed where the toolchain ships one.
 #if defined(__EMSCRIPTEN__) || defined(__ANDROID__)
-#include <SDL2/SDL_opengles2.h>
+#include <SDL3/SDL_opengles2.h>
 #define KURVEN_GLES 1
 #elif defined(KURVEN_OPENGLES2)
 // Cross sysroots (ArkOS eoan) often lack GLES2/gl2platform.h that
@@ -27,7 +27,7 @@
 // no system GLES headers required.
 #define KURVEN_GLES 1
 #else
-#include <SDL2/SDL_opengl.h>
+#include <SDL3/SDL_opengl.h>
 #define KURVEN_GLES 0
 #ifndef GL_CLAMP_TO_EDGE
 #define GL_CLAMP_TO_EDGE 0x812F
@@ -323,14 +323,14 @@ void Display::destroy_present() {
             gl_program_ = 0;
         }
         SDL_GL_MakeCurrent(window_, nullptr);
-        SDL_GL_DeleteContext(gl_);
+        SDL_GL_DestroyContext(gl_);
         gl_ = nullptr;
     } else {
         gl_fb_tex_ = 0;
         gl_vbo_ = 0;
         gl_program_ = 0;
         if (gl_) {
-            SDL_GL_DeleteContext(gl_);
+            SDL_GL_DestroyContext(gl_);
             gl_ = nullptr;
         }
     }
@@ -345,26 +345,17 @@ bool Display::init(const char* title, const char* app_id, int fb_width, int fb_h
     preferred_ = preferred;
     title_ = title ? title : "Kurvenrausch";
 
-#ifdef SDL_HINT_VIDEO_X11_WMCLASS
-    SDL_SetHint(SDL_HINT_VIDEO_X11_WMCLASS, app_id);
-#endif
-#ifdef SDL_HINT_VIDEO_WAYLAND_WMCLASS
-    SDL_SetHint(SDL_HINT_VIDEO_WAYLAND_WMCLASS, app_id);
-#endif
-#ifdef SDL_HINT_APP_NAME
-    SDL_SetHint(SDL_HINT_APP_NAME, title);
-#endif
-    (void)app_id;
+    // SDL3 uses the app identifier as X11 WM class and Wayland app id.
+    SDL_SetAppMetadata(title_.c_str(), nullptr, app_id);
 
 #ifdef __ANDROID__
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
 #endif
-    if (SDL_InitSubSystem(SDL_INIT_VIDEO) != 0) {
+    if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
         std::cerr << "SDL video init failed: " << SDL_GetError() << "\n";
         return false;
     }
 
-    SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "nearest");
 #if KURVEN_GLES
     // Prefer the EGL/GLES driver on Mali (ArkOS / R36S). Without this, SDL may
     // try a desktop GL path that never creates a context. SuperTux Origins uses
@@ -374,11 +365,11 @@ bool Display::init(const char* title, const char* app_id, int fb_width, int fb_h
 #endif
 #endif
 
-    Uint32 flags = (hidden ? SDL_WINDOW_HIDDEN : SDL_WINDOW_SHOWN) | SDL_WINDOW_RESIZABLE | SDL_WINDOW_OPENGL;
-    if (fullscreen) flags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+    SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_OPENGL;
+    if (hidden) flags |= SDL_WINDOW_HIDDEN;
+    if (fullscreen) flags |= SDL_WINDOW_FULLSCREEN;
 
-    window_ = SDL_CreateWindow(title_.c_str(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                               fb_width * window_scale, fb_height * window_scale, flags);
+    window_ = SDL_CreateWindow(title_.c_str(), fb_width * window_scale, fb_height * window_scale, flags);
     if (!window_) {
         std::cerr << "Window creation failed: " << SDL_GetError() << "\n";
         return false;
@@ -434,20 +425,20 @@ bool Display::set_present_backend(PresentBackend preferred) {
 }
 
 bool Display::init_sdl_present() {
-    renderer_ = SDL_CreateRenderer(window_, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+    renderer_ = SDL_CreateRenderer(window_, nullptr);
     if (!renderer_) {
         std::cerr << "Accelerated renderer unavailable (" << SDL_GetError()
                   << "), falling back to software\n";
-        renderer_ = SDL_CreateRenderer(window_, -1, SDL_RENDERER_SOFTWARE);
+        renderer_ = SDL_CreateRenderer(window_, "software");
     }
     if (!renderer_) {
         std::cerr << "Renderer creation failed: " << SDL_GetError() << "\n";
         return false;
     }
 
-    SDL_RendererInfo info{};
-    if (SDL_GetRendererInfo(renderer_, &info) == 0)
-        vsync_ = (info.flags & SDL_RENDERER_PRESENTVSYNC) != 0;
+    SDL_SetRenderVSync(renderer_, 1);
+    int vsync = 0;
+    vsync_ = SDL_GetRenderVSync(renderer_, &vsync) && vsync != 0;
 
     // STREAMING + lock is cheaper than UpdateTexture on several drivers.
     texture_ = SDL_CreateTexture(renderer_, SDL_PIXELFORMAT_ARGB8888, SDL_TEXTUREACCESS_STREAMING, fb_w_, fb_h_);
@@ -455,11 +446,7 @@ bool Display::init_sdl_present() {
         std::cerr << "Texture creation failed: " << SDL_GetError() << "\n";
         return false;
     }
-#ifdef SDL_VERSION_ATLEAST
-#if SDL_VERSION_ATLEAST(2, 0, 12)
-    SDL_SetTextureScaleMode(texture_, SDL_ScaleModeNearest);
-#endif
-#endif
+    SDL_SetTextureScaleMode(texture_, SDL_SCALEMODE_NEAREST);
     return true;
 }
 
@@ -518,11 +505,11 @@ bool Display::init_gl_present() {
 void Display::set_icon(const uint32_t* argb_pixels, int width, int height) {
     if (!window_ || !argb_pixels || width <= 0 || height <= 0) return;
     SDL_Surface* surface =
-        SDL_CreateRGBSurfaceFrom(const_cast<uint32_t*>(argb_pixels), width, height, 32, width * 4,
-                                 0x00ff0000u, 0x0000ff00u, 0x000000ffu, 0xff000000u);
+        SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_ARGB8888,
+                              const_cast<uint32_t*>(argb_pixels), width * 4);
     if (!surface) return;
     SDL_SetWindowIcon(window_, surface);
-    SDL_FreeSurface(surface);
+    SDL_DestroySurface(surface);
 }
 
 bool Display::resize_framebuffer(int fb_width, int fb_height) {
@@ -534,19 +521,19 @@ bool Display::resize_framebuffer(int fb_width, int fb_height) {
 }
 
 void Display::toggle_fullscreen() {
-    SDL_SetWindowFullscreen(window_, is_fullscreen() ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+    SDL_SetWindowFullscreen(window_, !is_fullscreen());
 }
 
 bool Display::is_fullscreen() const {
-    return window_ && (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN_DESKTOP) != 0;
+    return window_ && (SDL_GetWindowFlags(window_) & SDL_WINDOW_FULLSCREEN) != 0;
 }
 
 SDL_Rect Display::screen() const {
     int w = 0, h = 0;
     if (backend_ == PresentBackend::Gl) {
-        SDL_GL_GetDrawableSize(window_, &w, &h);
+        SDL_GetWindowSizeInPixels(window_, &w, &h);
     } else if (renderer_) {
-        if (SDL_GetRendererOutputSize(renderer_, &w, &h) != 0 || w <= 0 || h <= 0)
+        if (!SDL_GetCurrentRenderOutputSize(renderer_, &w, &h) || w <= 0 || h <= 0)
             SDL_GetWindowSize(window_, &w, &h);
     } else {
         SDL_GetWindowSize(window_, &w, &h);
@@ -583,7 +570,7 @@ void Display::present(const uint32_t* argb_pixels, const Overlay& overlay) {
 void Display::present_sdl(const uint32_t* argb_pixels, const Overlay& overlay) {
     void* pixels = nullptr;
     int pitch = 0;
-    if (SDL_LockTexture(texture_, nullptr, &pixels, &pitch) == 0) {
+    if (SDL_LockTexture(texture_, nullptr, &pixels, &pitch)) {
         const int row_bytes = fb_w_ * static_cast<int>(sizeof(uint32_t));
         if (pitch == row_bytes) {
             std::memcpy(pixels, argb_pixels, static_cast<size_t>(row_bytes * fb_h_));
@@ -601,7 +588,9 @@ void Display::present_sdl(const uint32_t* argb_pixels, const Overlay& overlay) {
     SDL_SetRenderDrawColor(renderer_, 0, 0, 0, 255);
     SDL_RenderClear(renderer_);
     const SDL_Rect pic = picture();
-    SDL_RenderCopy(renderer_, texture_, nullptr, &pic);
+    const SDL_FRect fpic{static_cast<float>(pic.x), static_cast<float>(pic.y), static_cast<float>(pic.w),
+                         static_cast<float>(pic.h)};
+    SDL_RenderTexture(renderer_, texture_, nullptr, &fpic);
 
     if (overlay_textures_.size() > 128) {
         for (const auto& [key, texture] : overlay_textures_) SDL_DestroyTexture(texture);
@@ -617,8 +606,9 @@ void Display::present_sdl(const uint32_t* argb_pixels, const Overlay& overlay) {
                               item.image->w * static_cast<int>(sizeof(uint32_t)));
             SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND);
         }
-        const SDL_Rect dst{item.x, item.y, item.image->w, item.image->h};
-        SDL_RenderCopy(renderer_, texture, nullptr, &dst);
+        const SDL_FRect dst{static_cast<float>(item.x), static_cast<float>(item.y),
+                            static_cast<float>(item.image->w), static_cast<float>(item.image->h)};
+        SDL_RenderTexture(renderer_, texture, nullptr, &dst);
     }
     SDL_RenderPresent(renderer_);
 }
@@ -836,7 +826,7 @@ void Display::present_overlay(const Overlay& overlay) {
 
 bool Display::make_gl_current() {
     if (!window_ || !gl_) return false;
-    return SDL_GL_MakeCurrent(window_, gl_) == 0;
+    return SDL_GL_MakeCurrent(window_, gl_);
 }
 
 void Display::swap_gl() {
@@ -845,25 +835,25 @@ void Display::swap_gl() {
 
 int Display::window_pixel_width() const {
     int w = 0, h = 0;
-    if (window_) SDL_GL_GetDrawableSize(window_, &w, &h);
+    if (window_) SDL_GetWindowSizeInPixels(window_, &w, &h);
     return w;
 }
 
 int Display::window_pixel_height() const {
     int w = 0, h = 0;
-    if (window_) SDL_GL_GetDrawableSize(window_, &w, &h);
+    if (window_) SDL_GetWindowSizeInPixels(window_, &w, &h);
     return h;
 }
 
 bool save_bmp(const std::string& path, const uint32_t* argb_pixels, int width, int height) {
     if (!argb_pixels || width <= 0 || height <= 0) return false;
     SDL_Surface* surface =
-        SDL_CreateRGBSurfaceFrom(const_cast<uint32_t*>(argb_pixels), width, height, 32, width * 4,
-                                 0x00ff0000u, 0x0000ff00u, 0x000000ffu, 0xff000000u);
+        SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_ARGB8888,
+                              const_cast<uint32_t*>(argb_pixels), width * 4);
     if (!surface) return false;
-    const int rc = SDL_SaveBMP(surface, path.c_str());
-    SDL_FreeSurface(surface);
-    return rc == 0;
+    const bool ok = SDL_SaveBMP(surface, path.c_str());
+    SDL_DestroySurface(surface);
+    return ok;
 }
 
 } // namespace racer

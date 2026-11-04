@@ -31,27 +31,20 @@ endif()
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 if(EMSCRIPTEN)
-    # WebAssembly. SDL2 is either a static build under SDL2_ROOT (headers
-    # and libSDL2.a, as nix/wasm.nix makes it, offline) or Emscripten's own
-    # port, which it downloads on first use. Emscripten's toolchain limits
-    # find_*() to its sysroot, so SDL2_ROOT is used directly.
-    if(SDL2_ROOT)
-        if(NOT EXISTS "${SDL2_ROOT}/lib/libSDL2.a" OR NOT EXISTS "${SDL2_ROOT}/include/SDL2/SDL.h")
-            message(FATAL_ERROR "SDL2_ROOT=${SDL2_ROOT} has no lib/libSDL2.a or include/SDL2/SDL.h")
-        endif()
-        set(SDL2_INCLUDE_DIRS "${SDL2_ROOT}/include")
-        set(SDL2_LIBRARIES "${SDL2_ROOT}/lib/libSDL2.a")
-    else()
-        add_compile_options(-sUSE_SDL=2)
-        add_link_options(-sUSE_SDL=2)
-        set(SDL2_INCLUDE_DIRS "")
-        set(SDL2_LIBRARIES "")
+    # WebAssembly. SDL3 is a static build under SDL3_ROOT (headers and
+    # libSDL3.a, as nix/wasm.nix makes it). Emscripten's toolchain limits
+    # find_*() to its sysroot, so SDL3_ROOT is used directly.
+    if(NOT SDL3_ROOT OR NOT EXISTS "${SDL3_ROOT}/lib/libSDL3.a" OR NOT EXISTS "${SDL3_ROOT}/include/SDL3/SDL.h")
+        message(FATAL_ERROR "Set SDL3_ROOT to a static SDL3 build with lib/libSDL3.a and include/SDL3/SDL.h")
     endif()
+    set(SDL3_INCLUDE_DIRS "${SDL3_ROOT}/include")
+    set(SDL3_LIBRARIES "${SDL3_ROOT}/lib/libSDL3.a")
     set(BUILD_TESTING OFF CACHE BOOL "No tests in the WebAssembly build" FORCE)
-elseif(NOT SDL2_LIBRARIES)
-    # (Unless given: a cross build whose SDL2 CMake files name the target's
-    # own paths passes SDL2_INCLUDE_DIRS and SDL2_LIBRARIES, see nix/r36s.nix.)
-    find_package(SDL2 REQUIRED)
+elseif(NOT SDL3_LIBRARIES)
+    # (Unless given: a cross build whose SDL3 CMake files name the target's
+    # own paths passes SDL3_INCLUDE_DIRS and SDL3_LIBRARIES, see nix/r36s.nix.)
+    find_package(SDL3 REQUIRED CONFIG)
+    set(SDL3_LIBRARIES SDL3::SDL3)
 endif()
 
 
@@ -100,8 +93,8 @@ add_library(kurvenrausch_core STATIC
     src/views.cpp
     src/weather.cpp
 )
-target_include_directories(kurvenrausch_core PUBLIC include ${SDL2_INCLUDE_DIRS})
-target_link_libraries(kurvenrausch_core PUBLIC ${SDL2_LIBRARIES})
+target_include_directories(kurvenrausch_core PUBLIC include ${SDL3_INCLUDE_DIRS})
+target_link_libraries(kurvenrausch_core PUBLIC ${SDL3_LIBRARIES})
 if(ENABLE_OPENGLES2)
     target_compile_definitions(kurvenrausch_core PUBLIC KURVEN_OPENGLES2=1)
 endif()
@@ -119,7 +112,7 @@ add_executable(kurvenrausch src/main.cpp)
 target_link_libraries(kurvenrausch PRIVATE kurvenrausch_core)
 if(WIN32)
     # A windowed program (no console) with the game's icon; the GCC runtime
-    # linked in, so only SDL2.dll (and MinGW's thread library) go along.
+    # linked in, so only SDL3.dll (and MinGW's thread library) go along.
     enable_language(RC)
     target_compile_definitions(kurvenrausch_core PUBLIC _WIN32_WINNT=0x0601) # Windows 7 and later
     set(KURVENRAUSCH_ICO ${CMAKE_CURRENT_SOURCE_DIR}/data/icons/kurvenrausch.ico)

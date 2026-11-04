@@ -5,7 +5,7 @@
 
 #include "synth.hpp"
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 
 namespace racer {
 
@@ -20,12 +20,12 @@ public:
     Audio& operator=(const Audio&) = delete;
 
     bool init(Synth& synth);
-    bool active() const { return device_ != 0; }
+    bool active() const { return stream_ != nullptr; }
 
 private:
-    static void callback(void* userdata, Uint8* stream, int length);
+    static void callback(void* userdata, SDL_AudioStream* stream, int additional_amount, int total_amount);
 
-    SDL_AudioDeviceID device_ = 0;
+    SDL_AudioStream* stream_ = nullptr;
 };
 
 } // namespace racer

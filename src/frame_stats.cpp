@@ -3,7 +3,7 @@
 
 #include "frame_stats.hpp"
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 
 #include <cstring>
 #include <sstream>

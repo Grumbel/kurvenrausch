@@ -4,7 +4,7 @@
 #include "game.hpp"
 #include "sprite_viewer.hpp"
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #include <algorithm>
 #include <cstdlib>
 #include <iostream>

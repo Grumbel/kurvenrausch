@@ -1766,3 +1766,14 @@ Notes for the rewrite:
 ## Open questions
 
 None at the moment.
+
+## SDL3 migration (handoff)
+
+- The native game (CMake, `nix build`, dev shell) is on SDL3 (`find_package(SDL3)`,
+  `SDL3::SDL3`). Software and GLES headless renders checked; ASan/UBSan/TSan
+  runs and the unit-test failures seen after the port still need a look
+  (the failing checks are world/track/HUD logic, not SDL).
+- Still SDL2, not yet ported: the cross builds (`nix/windows.nix`, `nix/android.nix`,
+  `nix/wasm.nix`, `nix/r36s.nix`, `mk/android/`, `mk/wasm/scripts/build-sdl2.sh`,
+  `mk/r36s/`), the matching flake inputs/outputs in `flake.nix`, and the README
+  sections that describe them. The sanitizer note above about sdl2-compat is obsolete.

@@ -8,7 +8,7 @@
 
 #include "drivetrain.hpp"
 
-#include <SDL2/SDL.h>
+#include <SDL3/SDL.h>
 #ifdef __EMSCRIPTEN__
 #include <emscripten.h>
 #endif
@@ -451,9 +451,8 @@ std::string Game::user_state_dir() {
     return dir;
 #else
     std::string base;
-    if (char* p = SDL_GetBasePath()) {
+    if (const char* p = SDL_GetBasePath()) { // owned by SDL, not freed
         base = p;
-        SDL_free(p);
         while (!base.empty() && (base.back() == '/' || base.back() == '\\')) base.pop_back();
     }
     std::cerr << "Kurvenrausch: app base path=" << (base.empty() ? "(none)" : base) << "\n";
@@ -530,7 +529,8 @@ bool Game::frame() {
     // The mouse pointer only where it is any use: in the menu.
     if (display_ && cursor_shown_ != paused_) {
         cursor_shown_ = paused_;
-        SDL_ShowCursor(paused_ ? SDL_ENABLE : SDL_DISABLE);
+        if (paused_) SDL_ShowCursor();
+        else SDL_HideCursor();
     }
 
     // The attract mode until somebody presses something; and back to it

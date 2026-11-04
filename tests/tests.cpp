@@ -82,9 +82,9 @@ void test_pad_mapping() {
     {   // Analog stick and triggers.
         InputState in;
         PadState pad;
-        pad.axes[SDL_CONTROLLER_AXIS_LEFTX] = -1.f;
-        pad.axes[SDL_CONTROLLER_AXIS_TRIGGERRIGHT] = 1.f;
-        pad.axes[SDL_CONTROLLER_AXIS_TRIGGERLEFT] = 0.5f;
+        pad.axes[SDL_GAMEPAD_AXIS_LEFTX] = -1.f;
+        pad.axes[SDL_GAMEPAD_AXIS_RIGHT_TRIGGER] = 1.f;
+        pad.axes[SDL_GAMEPAD_AXIS_LEFT_TRIGGER] = 0.5f;
         merge_pad(in, pad, bind);
         CHECK_NEAR(in.steer, -1.f, 1e-6f);
         CHECK_NEAR(in.throttle, 1.f, 1e-6f);
@@ -93,17 +93,17 @@ void test_pad_mapping() {
     {   // Stick drift inside the dead zone is ignored.
         InputState in;
         PadState pad;
-        pad.axes[SDL_CONTROLLER_AXIS_LEFTX] = 0.1f;
-        pad.axes[SDL_CONTROLLER_AXIS_TRIGGERRIGHT] = 0.03f;
+        pad.axes[SDL_GAMEPAD_AXIS_LEFTX] = 0.1f;
+        pad.axes[SDL_GAMEPAD_AXIS_RIGHT_TRIGGER] = 0.03f;
         merge_pad(in, pad, bind);
         CHECK(in.steer == 0.f && in.throttle == 0.f);
     }
     {   // D-pad and face buttons are digital alternatives.
         InputState in;
         PadState pad;
-        button(pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
-        button(pad, SDL_CONTROLLER_BUTTON_A);
-        button(pad, SDL_CONTROLLER_BUTTON_B);
+        button(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+        button(pad, SDL_GAMEPAD_BUTTON_SOUTH);
+        button(pad, SDL_GAMEPAD_BUTTON_EAST);
         merge_pad(in, pad, bind);
         CHECK_NEAR(in.steer, 1.f, 1e-6f);
         CHECK_NEAR(in.throttle, 1.f, 1e-6f);
@@ -114,15 +114,15 @@ void test_pad_mapping() {
         in.steer = 1.f;
         in.throttle = 0.3f;
         PadState pad;
-        button(pad, SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
-        pad.axes[SDL_CONTROLLER_AXIS_TRIGGERRIGHT] = 0.8f;
+        button(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+        pad.axes[SDL_GAMEPAD_AXIS_RIGHT_TRIGGER] = 0.8f;
         merge_pad(in, pad, bind);
         CHECK_NEAR(in.steer, 1.f, 1e-6f);
         CHECK_NEAR(in.throttle, 0.8f, 0.05f);
         // Opposite inputs cancel.
         in.steer = 1.f;
         PadState left;
-        button(left, SDL_CONTROLLER_BUTTON_DPAD_LEFT);
+        button(left, SDL_GAMEPAD_BUTTON_DPAD_LEFT);
         merge_pad(in, left, bind);
         CHECK_NEAR(in.steer, 0.f, 1e-6f);
     }
@@ -131,14 +131,14 @@ void test_pad_mapping() {
         merge_pad(in, PadState{}, bind);
         CHECK(!in.horn && !in.nitro && !in.handbrake);
         PadState pad;
-        button(pad, SDL_CONTROLLER_BUTTON_X);
-        button(pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
+        button(pad, SDL_GAMEPAD_BUTTON_WEST);
+        button(pad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
         merge_pad(in, pad, bind);
         CHECK(in.horn && in.nitro && !in.handbrake);
         InputState in2;
         PadState pad2;
-        button(pad2, SDL_CONTROLLER_BUTTON_LEFTSHOULDER);
-        button(pad2, SDL_CONTROLLER_BUTTON_Y);
+        button(pad2, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
+        button(pad2, SDL_GAMEPAD_BUTTON_NORTH);
         merge_pad(in2, pad2, bind);
         CHECK(!in2.horn && in2.nitro && in2.handbrake);
         // A key held on the keyboard is not released by an idle pad.
@@ -149,24 +149,24 @@ void test_pad_mapping() {
     }
     {   // Rebound: the throttle on the right shoulder, the triggers do nothing.
         Bindings mine = bind;
-        bind_pad(mine, Action::Accelerate, 0, pad_button(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER));
+        bind_pad(mine, Action::Accelerate, 0, pad_button(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER));
         bind_pad(mine, Action::Accelerate, 1, pad_none);
-        CHECK(!mine.has_pad(Action::Nitro, pad_button(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER))); // taken over
+        CHECK(!mine.has_pad(Action::Nitro, pad_button(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER))); // taken over
         InputState in;
         PadState pad;
-        pad.axes[SDL_CONTROLLER_AXIS_TRIGGERRIGHT] = 1.f;
-        button(pad, SDL_CONTROLLER_BUTTON_A);
+        pad.axes[SDL_GAMEPAD_AXIS_RIGHT_TRIGGER] = 1.f;
+        button(pad, SDL_GAMEPAD_BUTTON_SOUTH);
         merge_pad(in, pad, mine);
         CHECK(in.throttle == 0.f);
-        button(pad, SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
+        button(pad, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
         merge_pad(in, pad, mine);
         CHECK(in.throttle == 1.f && !in.nitro);
     }
     // Axes pushed one way only.
     PadState pad;
-    pad.axes[SDL_CONTROLLER_AXIS_RIGHTY] = -0.9f;
-    CHECK(pad_value(pad, pad_axis(SDL_CONTROLLER_AXIS_RIGHTY, false)) > 0.8f);
-    CHECK(pad_value(pad, pad_axis(SDL_CONTROLLER_AXIS_RIGHTY, true)) == 0.f);
+    pad.axes[SDL_GAMEPAD_AXIS_RIGHTY] = -0.9f;
+    CHECK(pad_value(pad, pad_axis(SDL_GAMEPAD_AXIS_RIGHTY, false)) > 0.8f);
+    CHECK(pad_value(pad, pad_axis(SDL_GAMEPAD_AXIS_RIGHTY, true)) == 0.f);
     CHECK(pad_value(pad, pad_none) == 0.f);
 }
 
@@ -185,7 +185,7 @@ void test_bindings() {
             if (p) CHECK(pads.insert(p).second);
     }
     CHECK(b.has_key(Action::Accelerate, SDL_SCANCODE_W) && b.has_key(Action::Pause, SDL_SCANCODE_P));
-    CHECK(!b.has_pad(Action::Pause, pad_button(SDL_CONTROLLER_BUTTON_START))); // Start is fixed
+    CHECK(!b.has_pad(Action::Pause, pad_button(SDL_GAMEPAD_BUTTON_START))); // Start is fixed
     // Rebinding moves a key: the old owner loses it.
     Bindings m = b;
     bind_key(m, Action::Horn, 1, SDL_SCANCODE_W);
@@ -198,9 +198,9 @@ void test_bindings() {
     // Names for the menu, in the font's upper case.
     CHECK(key_label(SDL_SCANCODE_LCTRL) == "LEFT CTRL" && key_label(SDL_SCANCODE_KP_ENTER) == "KP ENTER");
     CHECK(key_label(SDL_SCANCODE_RETURN) == "ENTER" && key_label(0) == "-");
-    CHECK(pad_label(pad_button(SDL_CONTROLLER_BUTTON_A)) == "A" && pad_label(pad_none) == "-");
-    CHECK(pad_label(pad_axis(SDL_CONTROLLER_AXIS_TRIGGERLEFT, true)) == "LT");
-    CHECK(pad_label(pad_axis(SDL_CONTROLLER_AXIS_RIGHTY, false)) == "R STICK UP");
+    CHECK(pad_label(pad_button(SDL_GAMEPAD_BUTTON_SOUTH)) == "A" && pad_label(pad_none) == "-");
+    CHECK(pad_label(pad_axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER, true)) == "LT");
+    CHECK(pad_label(pad_axis(SDL_GAMEPAD_AXIS_RIGHTY, false)) == "R STICK UP");
     // Kept in the choices, and read back; nonsense is ignored.
     Choices c;
     c.bindings = m;
