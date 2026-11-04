@@ -3,10 +3,10 @@
 
 # The WebAssembly build: the game compiled with Emscripten into a web page
 # (index.html / kurvenrausch.html, kurvenrausch.js, kurvenrausch.wasm),
-# following Pingus and SuperTux Origins. Everything is built offline: SDL2
-# from its release tarball (a flake input) instead of Emscripten's port,
+# following Pingus and SuperTux Origins. Everything is built offline: SDL3
+# from nixpkgs' source tarball instead of Emscripten's port,
 # which would be downloaded at build time. Kurvenrausch needs nothing but
-# SDL2 and has no data files.
+# SDL3 and has no data files.
 #
 #   nix build .#kurvenrausch-wasm   the site, in result/
 #   nix run .#kurvenrausch-wasm     serve it locally and open a browser
@@ -30,9 +30,9 @@ let
     chmod -R u+w "$EM_CACHE"
   '';
 
-  # Static SDL2 for wasm32.
-  sdl2Wasm = pkgs.stdenv.mkDerivation {
-    pname = "sdl2-wasm";
+  # Static SDL3 for wasm32.
+  sdl3Wasm = pkgs.stdenv.mkDerivation {
+    pname = "sdl3-wasm";
     version = sdlVersion;
     dontUnpack = true;
     dontConfigure = true;
@@ -41,8 +41,8 @@ let
     env.SDL_SRC = "${sdlSrc}";
     buildPhase = ''
       runHook preBuild
-      ${setupEmCache "sdl2"}
-      PREFIX=$PWD/prefix bash ${../mk/wasm/scripts/build-sdl2.sh}
+      ${setupEmCache "sdl3"}
+      PREFIX=$PWD/prefix bash ${../mk/wasm/scripts/build-sdl3.sh}
       runHook postBuild
     '';
     installPhase = ''
@@ -53,7 +53,7 @@ let
     '';
     dontStrip = true; # the host's strip does not know wasm objects
     meta = {
-      description = "Static SDL2 for wasm32-emscripten";
+      description = "Static SDL3 for wasm32-emscripten";
       license = pkgs.lib.licenses.zlib;
       platforms = pkgs.lib.platforms.linux;
     };
@@ -73,7 +73,7 @@ let
       emcmake cmake -S . -B build \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX=$out \
-        -DSDL2_ROOT=${sdl2Wasm} \
+        -DSDL3_ROOT=${sdl3Wasm} \
         -DPROJECT_VERSION_FULL=${version} \
         -DPROJECT_DATE=${date} \
         -DKURVENRAUSCH_GIT_REV=${gitRev}
@@ -106,5 +106,5 @@ let
   };
 
 in {
-  inherit sdl2Wasm kurvenrauschWasm serveApp;
+  inherit sdl3Wasm kurvenrauschWasm serveApp;
 }

@@ -1,42 +1,5 @@
 {
   "nodes": {
-    "SDL2-win32": {
-      "inputs": {
-        "SDL2_src": "SDL2_src",
-        "flake-utils": [
-          "flake-utils"
-        ],
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1786297641,
-        "narHash": "sha256-yu4LwoIC0TCh8EhZzyDj1u99WnkqslMNp5rrg3hqAWM=",
-        "owner": "grumnix",
-        "repo": "SDL2-win32",
-        "rev": "8ca7fe1bc9ef1201f1247fbcc8b560a1a06da8b1",
-        "type": "github"
-      },
-      "original": {
-        "owner": "grumnix",
-        "repo": "SDL2-win32",
-        "type": "github"
-      }
-    },
-    "SDL2_src": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1748906407,
-        "narHash": "sha256-aakdhaTL0dgt2BQEtv3w6pp1mwOrmNzEorh3lLxJgyo=",
-        "type": "tarball",
-        "url": "https://libsdl.org/release/SDL2-devel-2.32.8-mingw.tar.gz"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://libsdl.org/release/SDL2-devel-2.32.8-mingw.tar.gz"
-      }
-    },
     "flake-utils": {
       "inputs": {
         "systems": "systems"
@@ -57,11 +20,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1790689126,
-        "narHash": "sha256-ilerN1WLSvF+HMjziC/Wv99J5y02maDH+6hZPwsORKg=",
+        "lastModified": 1791456040,
+        "narHash": "sha256-H83yz/do+hjOO0uujHyH8RgtIQP2v7Mw+cLwcZK/xKc=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "b4fd65b198c599cbe814fcb9f42d25d021595ec9",
+        "rev": "e7439b6b14ad3cc35d05608ebca9bce01a25f5f8",
         "type": "github"
       },
       "original": {
@@ -73,23 +36,8 @@
     },
     "root": {
       "inputs": {
-        "SDL2-win32": "SDL2-win32",
         "flake-utils": "flake-utils",
-        "nixpkgs": "nixpkgs",
-        "sdl2-src": "sdl2-src"
-      }
-    },
-    "sdl2-src": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1714580206,
-        "narHash": "sha256-49TNuKx5ec+rEK49rKjqrKStQzuhk8zdu8mRe/amUBk=",
-        "type": "tarball",
-        "url": "https://github.com/libsdl-org/SDL/releases/download/release-2.30.3/SDL2-2.30.3.tar.gz"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://github.com/libsdl-org/SDL/releases/download/release-2.30.3/SDL2-2.30.3.tar.gz"
+        "nixpkgs": "nixpkgs"
       }
     },
     "systems": {

@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Builds the APK: the game's sources as libmain.so with ndk-build against the
-# prebuilt SDL2, packaged with SDL's Java side, aligned and signed (after
+# prebuilt SDL3, packaged with SDL's Java side, aligned and signed (after
 # Pingus's pipeline, without data or extra libraries).
 #
 # Env: ANDROID_HOME, BUILD_TOOLS_VERSION, PACKAGE_PLATFORM, TARGET_ABIS,
@@ -32,9 +32,9 @@ sed -e "s/@VERSION_NAME@/$GAME_VERSION/" -e "s/@VERSION_CODE@/$VERSION_CODE/" \
 cp "$GAME_SRC_DIR"/src/*.cpp src/jni/src/
 cp -r "$GAME_SRC_DIR"/include src/jni/src/include
 
-# SDL2, prebuilt; the game includes <SDL2/SDL.h>.
+# SDL3, prebuilt; the game includes <SDL3/SDL.h>.
 cp "$SDL_PREBUILT_MK" src/jni/SDL/Android.mk
-cp -r "$SDL_ANDROID_LIBS/include" src/jni/SDL/include/SDL2
+cp -r "$SDL_ANDROID_LIBS/include/." src/jni/SDL/include/
 chmod -R u+rwX src
 
 "$NDK/ndk-build" \

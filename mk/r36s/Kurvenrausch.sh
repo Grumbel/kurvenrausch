@@ -32,5 +32,7 @@ export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
 # gptokeyb: Select+Start quits.
 $GPTOKEYB "kurvenrausch" &
 pm_platform_helper "$GAMEDIR/kurvenrausch"
+# SDL3 comes with the port (ArkOS only has SDL2).
+export LD_LIBRARY_PATH="$GAMEDIR/libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 ./kurvenrausch --fullscreen
 pm_finish

@@ -8,20 +8,9 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
 
-    # SDL2's official prebuilt MinGW package for the Windows builds
-    # (nix/windows.nix), as Pingus uses it.
-    SDL2-win32.url = "github:grumnix/SDL2-win32";
-    SDL2-win32.inputs.nixpkgs.follows = "nixpkgs";
-    SDL2-win32.inputs.flake-utils.follows = "flake-utils";
-
-    # SDL2 sources for the WebAssembly build (nix/wasm.nix).
-    sdl2-src = {
-      url = "https://github.com/libsdl-org/SDL/releases/download/release-2.30.3/SDL2-2.30.3.tar.gz";
-      flake = false;
-    };
   };
 
-  outputs = { self, nixpkgs, flake-utils, SDL2-win32, sdl2-src }:
+  outputs = { self, nixpkgs, flake-utils }:
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = import nixpkgs { inherit system; };
@@ -69,8 +58,8 @@
         };
         android = import ./nix/android.nix {
           pkgs = androidPkgs;
-          sdlSrc = sdl2-src;
-          sdlVersion = "2.30.3";
+          sdlSrc = pkgs.sdl3.src;
+          sdlVersion = pkgs.sdl3.version;
           buildToolsVersion = "30.0.3";
           packagePlatform = "22";
           compilePlatform = "33";
@@ -88,8 +77,6 @@
         };
         windows = import ./nix/windows.nix {
           inherit pkgs version date;
-          sdl2Win64 = SDL2-win32.packages.${system}.SDL2-win64;
-          sdl2Win32 = SDL2-win32.packages.${system}.SDL2-win32;
         };
 
         # Decided by the name, so listing the outputs for other systems does
@@ -97,8 +84,8 @@
         isLinux = nixpkgs.lib.hasSuffix "-linux" system;
         wasm = import ./nix/wasm.nix {
           inherit pkgs version gitRev date;
-          sdlSrc = sdl2-src;
-          sdlVersion = "2.30.3";
+          sdlSrc = pkgs.sdl3.src;
+          sdlVersion = pkgs.sdl3.version;
         };
 
         # ── nix develop helpers (biltoo / Pingus pattern) ───────────────
@@ -219,7 +206,7 @@ except Exception:
           ''
         );
 
-        # ccacheStdenv + inputsFrom: SDL2 from the package; scripts on PATH.
+        # ccacheStdenv + inputsFrom: SDL3 from the package; scripts on PATH.
         kurvenrauschDevShell =
           pkgs.mkShell.override { stdenv = pkgs.ccacheStdenv; } {
             inputsFrom = [ kurvenrausch ];
@@ -278,14 +265,14 @@ except Exception:
           default = kurvenrausch;
           inherit kurvenrausch;
         } // nixpkgs.lib.optionalAttrs isLinux {
-          sdl2-wasm = wasm.sdl2Wasm;
+          sdl3-wasm = wasm.sdl3Wasm;
           kurvenrausch-wasm = wasm.kurvenrauschWasm;
           kurvenrausch-win64 = windows.win64;
           kurvenrausch-win64-zip = windows.win64Zip;
           kurvenrausch-win32 = windows.win32;
           kurvenrausch-win32-zip = windows.win32Zip;
           kurvenrausch-android = android.apk;
-          sdl2-android = android.sdlAndroidLibs;
+          sdl3-android = android.sdlAndroidLibs;
           arkos-sysroot = r36s.sysroot;
           kurvenrausch-r36s = r36s.r36s;
           kurvenrausch-r36s-portmaster = r36s.portmaster;

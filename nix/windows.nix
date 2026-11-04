@@ -1,8 +1,8 @@
 # SPDX-FileCopyrightText: 2026 Ingo Ruhnke <grumbel@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# Windows builds, cross-compiled with MinGW (pkgsCross), as in Pingus: SDL2
-# is the official prebuilt MinGW package (the SDL2-win32 flake). Each build
+# Windows builds, cross-compiled with MinGW (pkgsCross), as in Pingus: SDL3
+# is nixpkgs' own, cross-built with the same MinGW. Each build
 # is a folder with kurvenrausch.exe and the DLLs it needs, and a zip of it.
 #
 #   nix build .#kurvenrausch-win64       the folder
@@ -10,8 +10,6 @@
 #   (and -win32 for 32-bit Windows)
 
 { pkgs
-, sdl2Win64
-, sdl2Win32
 , version
 , date
 }:
@@ -19,29 +17,29 @@
 let
   lib = pkgs.lib;
 
-  mkGame = { crossPkgs, sdl2, arch }:
+  mkGame = { crossPkgs, arch }:
     crossPkgs.stdenv.mkDerivation {
       pname = "kurvenrausch-${arch}-build";
       inherit version;
       src = lib.cleanSource ../.;
       nativeBuildInputs = [ pkgs.cmake ];
-      buildInputs = [ sdl2 crossPkgs.windows.mcfgthreads ];
+      buildInputs = [ crossPkgs.sdl3 crossPkgs.windows.mcfgthreads ];
       cmakeFlags = [
         "-DCMAKE_BUILD_TYPE=Release"
         "-DPROJECT_VERSION_FULL=${version}"
         "-DPROJECT_DATE=${date}"
         "-DBUILD_TESTING=OFF"
-        "-DSDL2_DIR=${sdl2}/lib/cmake/SDL2"
+        "-DSDL3_DIR=${crossPkgs.sdl3.dev}/lib/cmake/SDL3"
       ];
     };
 
   # The folder to ship: the program, its DLLs, the licence and a readme.
-  mkFolder = { crossPkgs, sdl2, arch }:
-    let game = mkGame { inherit crossPkgs sdl2 arch; };
+  mkFolder = { crossPkgs, arch }:
+    let game = mkGame { inherit crossPkgs arch; };
     in pkgs.runCommand "kurvenrausch-${arch}-${version}" { } ''
       mkdir -p $out
       cp ${game}/bin/kurvenrausch.exe $out/
-      cp ${sdl2}/bin/SDL2.dll $out/
+      cp ${crossPkgs.sdl3.out}/bin/SDL3.dll $out/
       cp ${crossPkgs.windows.mcfgthreads}/bin/libmcfgthread-[0-9]*.dll $out/ # the one the program imports
       cp ${../LICENSES/GPL-3.0-or-later.txt} $out/COPYING.txt
       cat > $out/README.txt <<'EOF'
@@ -70,8 +68,8 @@ let
       zip -r -9 $out/kurvenrausch-${version}-${arch}.zip kurvenrausch-${version}-${arch}
     '';
 
-  win64 = mkFolder { crossPkgs = pkgs.pkgsCross.mingwW64; sdl2 = sdl2Win64; arch = "win64"; };
-  win32 = mkFolder { crossPkgs = pkgs.pkgsCross.mingw32; sdl2 = sdl2Win32; arch = "win32"; };
+  win64 = mkFolder { crossPkgs = pkgs.pkgsCross.mingwW64; arch = "win64"; };
+  win32 = mkFolder { crossPkgs = pkgs.pkgsCross.mingw32; arch = "win32"; };
 
 in {
   inherit win64 win32;

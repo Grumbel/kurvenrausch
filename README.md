@@ -253,9 +253,9 @@ nix build .#kurvenrausch-win64-zip   # kurvenrausch-<version>-win64.zip
 nix build .#kurvenrausch-win32-zip   # 32-bit Windows
 ```
 
-Cross-compiled with MinGW on Linux, with SDL2's official prebuilt MinGW
-package (`nix/windows.nix`); `.#kurvenrausch-win64` is the unzipped folder.
-The zip holds `kurvenrausch.exe` (with the game's icon), `SDL2.dll`, MinGW's
+Cross-compiled with MinGW on Linux, with nixpkgs' MinGW build of SDL3
+(`nix/windows.nix`); `.#kurvenrausch-win64` is the unzipped folder.
+The zip holds `kurvenrausch.exe` (with the game's icon), `SDL3.dll`, MinGW's
 thread library, the licence and a readme; lap times and choices go to
 `%APPDATA%\grumbel\kurvenrausch`.
 
@@ -266,7 +266,7 @@ nix build .#kurvenrausch-android         # kurvenrausch-<version>.apk
 nix run .#install-android-kurvenrausch   # install it on a device with adb
 ```
 
-Built with the NDK and SDL2 2.30.3's Java side (`nix/android.nix`,
+Built with the NDK and SDL3's Java side (`nix/android.nix`,
 `mk/android/`, after Pingus), for 32- and 64-bit ARM and x86_64, Android 5.1
 (API 22) and later. Landscape; touch controls, gamepads and keyboards all
 work, the back button pauses. Signed with the debug key in
@@ -281,7 +281,7 @@ nix build .#kurvenrausch-r36s-portmaster       # or copy its contents to /roms/p
 
 A native aarch64 build for ArkOS (Ubuntu 19.10 underneath), made with
 nixpkgs' cross compiler against a sysroot of Ubuntu 19.10's own packages
-(`nix/r36s.nix`), so it runs on the device's glibc, libstdc++ and SDL2. The
+(`nix/r36s.nix`), so it runs on the device's glibc and libstdc++; it brings its own SDL3, since ArkOS only has SDL2. The
 controls are in `mk/r36s/README.md`. The GLES2 renderer runs the game at
 60 fps on the device, in SD (the 320x240 picture at exactly twice the size)
 or HD (640x480, the screen's own resolution).
@@ -294,9 +294,9 @@ nix run .#kurvenrausch-wasm     # serve it on 127.0.0.1 and open a browser
 ```
 
 Emscripten compiles the game into a web page; the Nix build is offline,
-with SDL2 built from its release tarball (`nix/wasm.nix`,
+with SDL3 built from nixpkgs' source tarball (`nix/wasm.nix`,
 `mk/wasm/scripts/`), and `result/` can be put on any static web server.
-Without Nix, with Emscripten installed (it then fetches its SDL2 port):
+Without Nix, with Emscripten installed (point `-DSDL3_ROOT=` at a static wasm SDL3 build):
 `emcmake cmake -B build-wasm && cmake --build build-wasm`. The page
 (`mk/wasm/shell.html`) scales the picture to the window, keeps the lap times
 and choices in the browser's storage (with buttons to download them and to
@@ -313,9 +313,9 @@ Caused by: unknown import: `a::a` has not been defined
 ```
 
 There is no practical lightweight WASM runtime today that runs an
-Emscripten+SDL2 game with a real window outside the browser. Experimental
+Emscripten+SDL3 game with a real window outside the browser. Experimental
 WASI graphics proposals (`wasi-gfx`, `wasi:surface` / `wasi:frame-buffer`)
-exist, but they are not an SDL2 ABI and would need a separate graphics
+exist, but they are not an SDL3 ABI and would need a separate graphics
 backend. Use `nix run .#kurvenrausch-wasm` (or any static file server on
 `result/`) instead.
 

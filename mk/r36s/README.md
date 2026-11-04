@@ -4,8 +4,8 @@
 # Kurvenrausch for the R36S (ArkOS) and other PortMaster handhelds
 
 A classic pseudo-3D racer: one lap around the world. Native aarch64 build,
-linked against an ArkOS-era (Ubuntu 19.10) userland; it uses the device's
-SDL2. The 320x240 picture fills the 640x480 screen at exactly twice the size.
+linked against an ArkOS-era (Ubuntu 19.10) userland; it brings its own
+SDL3 (in `libs/`), as ArkOS only has SDL2. The 320x240 picture fills the 640x480 screen at exactly twice the size.
 
 ## Install
 

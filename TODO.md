@@ -1158,8 +1158,8 @@ All built on Linux from the flake; `nix flake show` lists them.
   button right of the mirror, taps on the pause menu (`menu_tap`,
   `PauseMenu::choose`). Shown once the screen is touched; `--touch X,Y`
   holds fingers headless. Tested in Chromium (touch events) and Android.
-- Windows (`nix/windows.nix`): MinGW cross build with the prebuilt
-  SDL2-win32 flake, GUI subsystem, icon resource (`data/kurvenrausch.rc.in`,
+- Windows (`nix/windows.nix`): MinGW cross build with the nixpkgs'
+  MinGW SDL3, GUI subsystem, icon resource (`data/kurvenrausch.rc.in`,
   `data/icons/kurvenrausch.ico` from `tools/make_icons.py`), zips for win64
   and win32. Tested under Wine (headless and live with Xvfb + xdotool).
   State in `%APPDATA%\grumbel\kurvenrausch` (SDL_GetPrefPath).
@@ -1231,9 +1231,6 @@ Handoff notes:
   `--wash`, `--visit`, `--view`, `--storm`, `--music`, `--police`, `--car 4`
   (the truck). The autopilot visits lots slowly; start it well before one
   (`--zone 5 --frames 1600 --dealer` stands at the Italian dealer).
-- Sanitizer builds need SDL3's library on the path (sdl2-compat dlopens it):
-  `LD_LIBRARY_PATH=$(nix-store -qR $(ldd build/kurvenrausch | grep -i libSDL2
-  | awk '{print $3}' | cut -d/ -f1-4) | grep sdl3 | head -1)/lib`.
 - `RoadTheme` has a size tripwire in `mix_themes()`; new fields need blending.
 - Not verified by ear: the thunder, siren and music levels were checked by
   measurement only (RMS, peaks, band power).
@@ -1773,7 +1770,8 @@ None at the moment.
   `SDL3::SDL3`). Software and GLES headless renders checked; ASan/UBSan/TSan
   runs and the unit-test failures seen after the port still need a look
   (the failing checks are world/track/HUD logic, not SDL).
-- Still SDL2, not yet ported: the cross builds (`nix/windows.nix`, `nix/android.nix`,
-  `nix/wasm.nix`, `nix/r36s.nix`, `mk/android/`, `mk/wasm/scripts/build-sdl2.sh`,
-  `mk/r36s/`), the matching flake inputs/outputs in `flake.nix`, and the README
-  sections that describe them. The sanitizer note above about sdl2-compat is obsolete.
+- Cross builds ported to SDL3 too (`nix/{windows,android,wasm,r36s}.nix`, `mk/`): all
+  `.#kurvenrausch-*` packages build. SDL3 source is `pkgs.sdl3.src` (flake inputs
+  dropped); Windows uses nixpkgs' MinGW SDL3 (DLL is in `.out`); R36S bundles an
+  SDL3 built against the eoan sysroot in `libs/` (Kurvenrausch.sh sets
+  LD_LIBRARY_PATH). Not run on a device, in a browser or on Android hardware.

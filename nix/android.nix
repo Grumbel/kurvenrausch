@@ -1,10 +1,10 @@
 # SPDX-FileCopyrightText: 2026 Ingo Ruhnke <grumbel@gmail.com>
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# The Android build, after Pingus's ndk-build pipeline (mk/android/): SDL2's
+# The Android build, after Pingus's ndk-build pipeline (mk/android/): SDL3's
 # native library and Java side are built once from its release tarball, the
 # game into libmain.so against it, and both packaged into a signed APK.
-# Kurvenrausch needs nothing but SDL2 and has no data files.
+# Kurvenrausch needs nothing but SDL3 and has no data files.
 #
 #   nix build .#kurvenrausch-android        the APK
 #   nix run .#install-android-kurvenrausch  install it with adb
@@ -34,7 +34,7 @@ let
   '';
 
   sdlAndroidLibs = pkgs.stdenvNoCC.mkDerivation {
-    pname = "sdl2-android-libs";
+    pname = "sdl3-android-libs";
     version = sdlVersion;
     dontUnpack = true;
     nativeBuildInputs = [ androidSdk pkgs.jdk17 pkgs.gnumake ];
@@ -62,11 +62,11 @@ let
     dontStrip = true;
   };
 
-  sdlPrebuiltMk = pkgs.writeText "SDL2-prebuilt-Android.mk" ''
+  sdlPrebuiltMk = pkgs.writeText "SDL3-prebuilt-Android.mk" ''
     LOCAL_PATH := $(call my-dir)
     include $(CLEAR_VARS)
-    LOCAL_MODULE := SDL2
-    LOCAL_SRC_FILES := ${sdlAndroidLibs}/lib/$(TARGET_ARCH_ABI)/libSDL2.so
+    LOCAL_MODULE := SDL3
+    LOCAL_SRC_FILES := ${sdlAndroidLibs}/lib/$(TARGET_ARCH_ABI)/libSDL3.so
     include $(PREBUILT_SHARED_LIBRARY)
   '';
 
