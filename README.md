@@ -296,8 +296,8 @@ nix run .#kurvenrausch-wasm     # serve it on 127.0.0.1 and open a browser
 Emscripten compiles the game into a web page; the Nix build is offline,
 with SDL3 built from nixpkgs' source tarball (`nix/wasm.nix`,
 `mk/wasm/scripts/`), and `result/` can be put on any static web server.
-Without Nix, with Emscripten installed (point `-DSDL3_ROOT=` at a static wasm SDL3 build):
-`emcmake cmake -B build-wasm && cmake --build build-wasm`. The page
+Without Nix, with Emscripten installed with a static wasm SDL3 build:
+`emcmake cmake -B build-wasm -DSDL3_ROOT=/path/to/sdl3 && cmake --build build-wasm`. The page
 (`mk/wasm/shell.html`) scales the picture to the window, keeps the lap times
 and choices in the browser's storage (with buttons to download them and to
 load them elsewhere) and pauses the game when the tab is hidden. In the
