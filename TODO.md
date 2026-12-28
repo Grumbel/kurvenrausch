@@ -2,6 +2,13 @@
 
 ## Current tip
 
+### Grok: docs match the SDL3 port
+- The tree already builds and runs on SDL3 (native, Windows, Android, WASM,
+  R36S). Stale notes that named the previous library are gone from the
+  README, the R36S launcher and notes, `nix/r36s.nix`, and the older handoff
+  entries below. `SDL_GAMECONTROLLERCONFIG` stays: that is still the SDL3
+  hint name.
+
 ### Grok: ui_scale on lamps, fuel, nitro, tacho
 - Positions scaled but icon geometry stayed 1×. Pass scale into draw_lamps,
   draw_fuel, draw_nitro, draw_tacho. Nitro cans slightly larger at base size.
@@ -96,8 +103,7 @@
   off a lot (visit_lot) or found (movie cars).
 - Sanitizer recipe changes: SDL_VIDEODRIVER=dummy no longer starts the game
   (the GL present path needs a GL window); use xvfb-run. Sanitizer builds
-  need LD_LIBRARY_PATH with SDL3's lib (the one sdl2-compat names: `strings
-  libSDL2-2.0.so.0 | grep sdl3`), and for GL also libglvnd's lib and
+  need LD_LIBRARY_PATH with SDL3's library, and for GL also libglvnd's lib and
   /run/opengl-driver/lib. TSan then reports races inside Mesa llvmpipe
   (GL calls vs its worker threads), none in the game or synth.
 
@@ -870,9 +876,9 @@
 - The Emscripten `kurvenrausch.wasm` is not WASI: it depends on the
   generated JS glue (`a::a` and other minified imports). `wasmtime`,
   Wasmer, WasmEdge and similar cannot instantiate it.
-- No practical lightweight WASM runtime supports Emscripten+SDL2 with a
+- No practical lightweight WASM runtime supports Emscripten+SDL3 with a
   real window outside the browser. `wasi-gfx` is experimental and not an
-  SDL2 ABI; adopting it would mean a separate graphics path, not a flake
+  SDL3 ABI; adopting it would mean a separate graphics path, not a flake
   app over the existing module.
 - Run path remains `nix run .#kurvenrausch-wasm` (local HTTP + browser).
   README Web section documents the limitation. No `kurvenrausch-wasmtime`
@@ -1145,7 +1151,7 @@ Lowered the Android package / min SDK from API 24 (Android 7) to API 22
 
 No code changes; the build pipeline already took `PACKAGE_PLATFORM` from
 the flake. Not re-tested in an API 22 emulator here (no display / long
-build); the same NDK 29 + SDL 2.30.3 path works for Pingus on 22.
+build); the same NDK 29 path works for Pingus on API 22.
 
 Rebased onto master after upstream added: mini-map zoom (`720c2cf`), police
 stop from in front (`2b74d7d`), and light switches / headlights / indicators /
@@ -1163,17 +1169,17 @@ All built on Linux from the flake; `nix flake show` lists them.
   `data/icons/kurvenrausch.ico` from `tools/make_icons.py`), zips for win64
   and win32. Tested under Wine (headless and live with Xvfb + xdotool).
   State in `%APPDATA%\grumbel\kurvenrausch` (SDL_GetPrefPath).
-- Android (`nix/android.nix`, `mk/android/`): ndk-build after Pingus, SDL2
-  2.30.3, NDK 29, API 22+ (Android 5.1; was 24), three ABIs, landscape via
+- Android (`nix/android.nix`, `mk/android/`): ndk-build after Pingus, SDL3
+  from nixpkgs, NDK 29, API 22+ (Android 5.1; was 24), three ABIs, landscape via
   SDL_HINT_ORIENTATIONS, back button pauses. Tested in an API 24 x86_64
   emulator without KVM (slow but works). Note: on the rotated emulator
   `adb input` x coordinates are rescaled; SDL's normalised coordinates were
   right. Min SDK lowered to 22 to match Pingus.
 - R36S / ArkOS (`nix/r36s.nix`, `mk/r36s/`): sysroot from Ubuntu eoan
   arm64 .debs (hashes from the archive's Packages index), libstdc++ 9
-  headers + nixpkgs GCC 16, SDL2 link stub, `-mno-outline-atomics`,
+  headers + nixpkgs GCC 16, SDL3 built against the sysroot, `-mno-outline-atomics`,
   `libgcc_s_asneeded` script. PortMaster zip. Tested under qemu-aarch64 on
-  an eoan userland (`-L` root of libsdl2's 43-package closure). Not tested
+  an eoan userland. Not tested
   on real hardware: the pad mapping comes from PortMaster's control.txt.
 - Fixed on the way: `Store::make_dir()` on Windows (bare drive `C:`).
 
@@ -1186,7 +1192,7 @@ the APK is large (unstripped by the NDK?); an Android release key.
   top (`cliff_relief` in `road.cpp`).
 - WebAssembly, after Pingus and SuperTux Origins: `nix build
   .#kurvenrausch-wasm` makes the site, `nix run .#kurvenrausch-wasm` serves
-  it. SDL2 2.30.3 is a flake input built offline (`sdl2-wasm`); the game
+  it. SDL3 is built offline from nixpkgs' source (`sdl3-wasm`); the game
   builds with `emcmake`, the CMake `EMSCRIPTEN` branch adds the link flags
   and the shell and installs the site. `Game::frame()` is one frame, driven
   by `emscripten_set_main_loop` in the browser; the `Game` lives on the heap.
@@ -1194,7 +1200,7 @@ the APK is large (unstripped by the NDK?); an Android release key.
   synced after every write. Verified in headless Chromium over the DevTools
   protocol: driving, pause from the page, Esc, records surviving a reload.
 - Open: touch controls for phones; the gamepad in the browser is untested;
-  `ScriptProcessorNode` audio (SDL2's) is deprecated in browsers.
+  `ScriptProcessorNode` audio (SDL's Emscripten backend) is deprecated in browsers.
 
 ## Round 12: the owner's list, done
 

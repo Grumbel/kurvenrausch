@@ -281,7 +281,7 @@ nix build .#kurvenrausch-r36s-portmaster       # or copy its contents to /roms/p
 
 A native aarch64 build for ArkOS (Ubuntu 19.10 underneath), made with
 nixpkgs' cross compiler against a sysroot of Ubuntu 19.10's own packages
-(`nix/r36s.nix`), so it runs on the device's glibc and libstdc++; it brings its own SDL3, since ArkOS only has SDL2. The
+(`nix/r36s.nix`), so it runs on the device's glibc and libstdc++; it brings its own SDL3, since ArkOS does not ship it. The
 controls are in `mk/r36s/README.md`. The GLES2 renderer runs the game at
 60 fps on the device, in SD (the 320x240 picture at exactly twice the size)
 or HD (640x480, the screen's own resolution).

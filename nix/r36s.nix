@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 # The R36S handheld (RK3326, 640x480) running ArkOS, whose userland is
-# Ubuntu 19.10 (eoan): glibc 2.30, libstdc++ from GCC 9, SDL2 only. A
+# Ubuntu 19.10 (eoan): glibc 2.30, libstdc++ from GCC 9. A
 # binary built against nixpkgs' glibc does not run there, so this builds
 # against a sysroot made of eoan's arm64 packages, from the Ubuntu archive
 # with their published hashes (Pingus fetches a prebuilt sysroot instead).
@@ -139,7 +139,7 @@ let
   cxx = driver "arkos-g++" "g++" cxxflags "-nostdlib++ ${ldflags}" "-lstdc++ -lm";
 
   # SDL3, built for the device against the sysroot and shipped inside the
-  # port (ArkOS has only SDL2). Only what the handheld uses: KMS/DRM video
+  # port (ArkOS does not ship SDL3). Only what the handheld uses: KMS/DRM video
   # with EGL/GLES, ALSA, evdev/udev input. Those libraries (libdrm, libgbm,
   # libEGL, libGLESv2, libasound, libudev) are dlopen'ed from the device.
   sdl3 = pkgs.stdenv.mkDerivation {
