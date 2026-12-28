@@ -220,7 +220,11 @@ let
       mkdir -p $out/kurvenrausch
       install -m755 ${r36s}/bin/kurvenrausch $out/kurvenrausch/kurvenrausch
       mkdir -p $out/kurvenrausch/libs
-      cp -a ${sdl3}/lib/libSDL3.so* $out/kurvenrausch/libs/
+      # CMake installs libSDL3.so and libSDL3.so.0 as symlinks to the
+      # versioned file. PortMaster copies onto exFAT, which cannot store
+      # a symlink, and the loader looks up the SONAME by name.
+      cp -L ${sdl3}/lib/libSDL3.so.0 $out/kurvenrausch/libs/libSDL3.so.0
+      chmod 755 $out/kurvenrausch/libs/libSDL3.so.0
       cp ${../LICENSES/GPL-3.0-or-later.txt} $out/kurvenrausch/LICENSE.txt
       cp ${../data/icons/hicolor/256x256/apps/io.github.grumbel.kurvenrausch.png} $out/kurvenrausch/cover.png
       cp ${../mk/r36s/screenshot.png} $out/screenshot.png
@@ -228,6 +232,11 @@ let
       chmod +x $out/Kurvenrausch.sh
       substitute ${../mk/r36s/port.json} $out/port.json --subst-var-by version ${version}
       cp ${../mk/r36s/README.md} $out/README.md
+      if find $out -type l | grep -q .; then
+        echo "the port contains a symlink; PortMaster cannot install those" >&2
+        find $out -type l >&2
+        exit 1
+      fi
     '';
   };
 

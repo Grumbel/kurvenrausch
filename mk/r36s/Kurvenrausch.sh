@@ -28,6 +28,13 @@ export XDG_STATE_HOME="$GAMEDIR/conf"
 export KURVENRAUSCH_STATE_DIR="$GAMEDIR/conf"
 # The pad's layout from PortMaster, for SDL's game controller API.
 export SDL_GAMECONTROLLERCONFIG="$sdl_controllerconfig"
+# SDL3 KMS/DRM on ArkOS/dArkOS: libEGL.so.1 is not the Mali driver. Point at
+# the bifrost stack so the OpenGL context can load EGL/GLES.
+if [ -z "${SDL_EGL_LIBRARY:-}" ] && [ -e /usr/lib/aarch64-linux-gnu/libMali.so ]; then
+  export SDL_EGL_LIBRARY=/usr/lib/aarch64-linux-gnu/libMali.so
+  export SDL_VIDEO_EGL_DRIVER="${SDL_VIDEO_EGL_DRIVER:-$SDL_EGL_LIBRARY}"
+  export SDL_VIDEO_GL_DRIVER="${SDL_VIDEO_GL_DRIVER:-$SDL_EGL_LIBRARY}"
+fi
 
 # gptokeyb: Select+Start quits.
 $GPTOKEYB "kurvenrausch" &
